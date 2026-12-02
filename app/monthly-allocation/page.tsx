@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useAppContext } from "@/components/custom/AppContext";
 import MonthlyAllocationDetails from "@/components/custom/MonthlyAllocationDetails";
-import MonthlyAllocationSetup from "@/components/custom/MonthlyAllocationSetup";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -76,7 +75,6 @@ export default function Page() {
       </div>
       : !settingsList ? <p role="status">集計設定を読み込み中…</p>
       : !group ? <p>月次集計を利用するには「SSY」グループに参加してください。</p>
-      : !settings ? <MonthlyAllocationSetup key={group.id} groupId={group.id} onConfigured={(item) => setSettingsList((current) => [...(current ?? []), item])} />
-      : <MonthlyAllocationDetails key={settings.group_id + month} settings={settings} month={month} userId={session?.user.id ?? ""} />}
+      : <MonthlyAllocationDetails key={group.id + month} settings={settings ?? { group_id: group.id }} month={month} userId={session?.user.id ?? ""} />}
   </main>;
 }

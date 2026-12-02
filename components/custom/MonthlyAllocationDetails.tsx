@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import MonthlyAmountEditor from "@/components/custom/MonthlyAmountEditor";
 import { Button } from "@/components/ui/button";
-import { allocationCategories, calculateMonthlyAllocation, calculateMonthlyTransfer, fixedCostItems, formatMonth, formatYen, getAllocationPeriod, sumExpensesByCategory } from "@/lib/monthlyAllocation";
+import { calculateMonthlyAllocation, calculateMonthlyTransfer, fixedCostItems, formatMonth, formatYen, getAllocationPeriod, sumExpensesByCategory } from "@/lib/monthlyAllocation";
 import { loadMonthlyAllocation, type AllocationSettings, type MonthlyAllocationData } from "@/lib/monthlyAllocationData";
 import { incomeRecipients } from "@/types";
 
 export default function MonthlyAllocationDetails({ settings, month, userId }: {
-  settings: AllocationSettings; month: string; userId: string;
+  settings: Pick<AllocationSettings, "group_id">; month: string; userId: string;
 }) {
   const [data, setData] = useState<MonthlyAllocationData | null>(null);
   const [error, setError] = useState(false);
@@ -36,7 +36,7 @@ export default function MonthlyAllocationDetails({ settings, month, userId }: {
 
   const incomes = incomeRecipients.map((recipient) => data.incomes.find((row) => row.recipient === recipient) ?? null);
   const fixedCosts = fixedCostItems.map((item) => data.fixedCosts.find((row) => row.item === item) ?? null);
-  const totals = sumExpensesByCategory(data.expenses, allocationCategories.map(({ key }) => settings[key]));
+  const totals = sumExpensesByCategory(data.expenses, data.categories.map(({ id }) => id));
   const allocation = calculateMonthlyAllocation({
     incomes: incomes.map((row) => row?.amount ?? null), fixedCosts: fixedCosts.map((row) => row?.amount ?? null),
     variableExpense: Object.values(totals).reduce((sum, amount) => sum + amount, 0),
@@ -105,14 +105,14 @@ export default function MonthlyAllocationDetails({ settings, month, userId }: {
       <div className="border-b border-neutral-200 bg-neutral-50 px-4 py-4 sm:px-6">
         <p className="mb-1 text-sm font-medium text-neutral-600">生活費の内訳 · 前月 / 自動集計</p>
         <h2 id="expenses-heading" className="text-lg font-semibold">{expenseLabel}の変動費</h2>
-        <p className="mt-2 text-sm text-neutral-600">{expenseLabel}1日〜月末の支出です。項目を開くと明細を確認できます。</p>
+        <p className="mt-2 text-sm text-neutral-600">{expenseLabel}1日〜月末の、デート以外のすべての分類の支出です。項目を開くと明細を確認できます。</p>
       </div>
-      <div className="divide-y divide-neutral-200">{allocationCategories.map(({ key, label }) => {
-        const rows = data.expenses.filter((row) => row.category_id === settings[key]);
-        return <details key={key} className="group">
+      <div className="divide-y divide-neutral-200">{data.categories.map(({ id, name }) => {
+        const rows = data.expenses.filter((row) => row.category_id === id);
+        return <details key={id} className="group">
           <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-4 hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-neutral-500 sm:px-6 [&::-webkit-details-marker]:hidden">
-            <span className="min-w-0 flex-1"><span className="block text-sm font-medium sm:text-base">{label}の明細</span><span className="mt-1 block text-sm text-neutral-600">{rows.length}件</span></span>
-            <span className="shrink-0 text-base font-semibold tabular-nums">{formatYen(totals[settings[key]])}</span>
+            <span className="min-w-0 flex-1"><span className="block text-sm font-medium sm:text-base">{name}の明細</span><span className="mt-1 block text-sm text-neutral-600">{rows.length}件</span></span>
+            <span className="shrink-0 text-base font-semibold tabular-nums">{formatYen(totals[id])}</span>
             <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-neutral-600 transition-transform group-open:rotate-180" />
           </summary>
           {rows.length ? <ul className="mx-4 divide-y border-t text-sm sm:mx-6">{rows.map((row) => <li key={row.id} className="flex justify-between gap-3 py-3">
@@ -138,7 +138,7 @@ export default function MonthlyAllocationDetails({ settings, month, userId }: {
     <details className="text-sm text-neutral-600">
       <summary className="cursor-pointer py-2 font-medium">集計・入力について</summary>
       <ul className="mt-2 list-inside list-disc space-y-2 leading-relaxed">
-        <li>固定費は専用の入力欄で管理します。対象3分類の支出にも同じ費用を登録すると、二重に差し引かれます。</li>
+        <li>固定費は専用の入力欄で管理します。デート以外の支出にも同じ費用を登録すると、二重に差し引かれます。</li>
         <li>別の端末での更新はページを再読み込みすると反映されます。</li>
       </ul>
     </details>

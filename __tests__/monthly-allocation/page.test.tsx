@@ -13,6 +13,7 @@ vi.mock("@/lib/monthlyAllocationData", () => ({ loadMonthlyAllocation: loadMock 
 const settings = { group_id: "ssy", food_category_id: 1, supplies_category_id: 2, work_category_id: 3 };
 function data() {
   return {
+    categories: [{ id: 1, name: "食費" }, { id: 4, name: "交通費" }],
     incomes: [{ id: "s", recipient: "創平", amount: 300000 }, { id: "y", recipient: "優希", amount: 220000 }],
     fixedCosts: fixedCostItems.map((item, index) => ({ id: String(index), item, amount: [100000, 10000, 10000, 0, 20000][index] })),
     expenses: [{ id: "expense", category_id: 1, amount: 80000, date: "2026-07-10T00:00:00Z", description: "スーパー" }],
@@ -140,4 +141,21 @@ test.each([
   expect(screen.getByRole("heading", { name: "送る金額" })).toBeTruthy();
   expect(screen.getByText(direction)).toBeTruthy();
   expect(screen.getByText(result, { selector: "p" })).toBeTruthy();
+});
+
+test("従来の3分類以外も変動費の内訳と取り分に含める", async () => {
+  const monthly = data();
+  monthly.expenses.push({ id: "transport", category_id: 4, amount: 10000, date: "2026-07-11T00:00:00Z", description: "電車" });
+  loadMock.mockResolvedValue(monthly);
+  await august();
+  expect(screen.getByText("交通費の明細")).toBeTruthy();
+  expect(screen.getByText("電車")).toBeTruthy();
+  expect(screen.getByText("145,000 円")).toBeTruthy();
+});
+
+test("3分類の初期設定がなくてもSSYを集計できる", async () => {
+  fromMock().order.mockResolvedValue({ data: [], error: null });
+  await august();
+  expect(loadMock).toHaveBeenLastCalledWith({ group_id: "ssy" }, "2026-08");
+  expect(screen.queryByText("集計する分類の初期設定")).toBeNull();
 });
